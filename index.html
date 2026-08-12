@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>DIVER — 小説体験型シミュレーター</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ トースト / 確認モーダル共通 ============ -->
+<div id="confirmOverlay" class="overlay hidden">
+  <div class="confirm-box">
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button id="confirmCancel" class="btn ghost">キャンセル</button>
+      <button id="confirmOk" class="btn danger">削除する</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<!-- ============ ログイン画面 ============ -->
+<section id="view-login" class="view">
+  <div class="login-card">
+    <h1 class="logo">DIVER</h1>
+    <p class="tagline">小説体験型シミュレーター</p>
+    <button id="loginBtn" class="btn primary full">Googleでログイン</button>
+    <p class="login-note">ログインすると、あなたの小説はクラウドに保存され、どの端末からでも続きを読めます。</p>
+  </div>
+</section>
+
+<!-- ============ 小説一覧画面 ============ -->
+<section id="view-list" class="view hidden">
+  <header class="topbar">
+    <h1 class="logo small">DIVER</h1>
+    <div class="topbar-actions">
+      <button id="openGlobalSettings" class="icon-btn" aria-label="設定" title="設定">⚙</button>
+      <button id="logoutBtn" class="icon-btn" aria-label="ログアウト" title="ログアウト">⎋</button>
+    </div>
+  </header>
+
+  <main class="list-main">
+    <div id="novelGrid" class="novel-grid"></div>
+    <p id="emptyState" class="empty-state hidden">まだ小説がありません。右下の「＋」から最初の物語を始めましょう。</p>
+  </main>
+
+  <button id="createNovelBtn" class="fab" aria-label="小説を作成">＋</button>
+</section>
+
+<!-- ============ セットアップ(小説作成)画面 ============ -->
+<section id="view-setup" class="view hidden">
+  <header class="topbar">
+    <button id="setupBack" class="icon-btn" aria-label="戻る">←</button>
+    <h2 class="view-title">新しい小説</h2>
+    <div class="topbar-actions"></div>
+  </header>
+
+  <main class="setup-main">
+    <label class="field-label" for="novelTitleInput">タイトル</label>
+    <input id="novelTitleInput" class="text-input" type="text" placeholder="無題の物語" maxlength="60">
+
+    <label class="field-label" for="inheritSelect">記憶を引き継ぐ(任意)</label>
+    <select id="inheritSelect" class="text-input">
+      <option value="">— 引き継がない(新規) —</option>
+    </select>
+    <p class="field-hint">既存のチャットを選ぶと、そのやり取りの流れを踏まえた状態から始められます。</p>
+
+    <label class="field-label" for="setupPromptInput">セットアッププロンプト</label>
+    <textarea id="setupPromptInput" class="text-area" rows="8" placeholder="舞台設定、あなたの役柄、物語のトーンなどをAIに伝えてください。"></textarea>
+
+    <div class="setup-actions">
+      <button id="regenSetupBtn" class="btn ghost">AIに叩き台を生成させる</button>
+    </div>
+
+    <button id="startNovelBtn" class="btn primary full">この設定で物語を始める</button>
+  </main>
+</section>
+
+<!-- ============ チャット画面 ============ -->
+<section id="view-chat" class="view hidden">
+  <header class="topbar chat-topbar">
+    <button id="chatBack" class="icon-btn" aria-label="戻る">←</button>
+    <div class="chat-title-wrap">
+      <h2 id="chatTitle" class="view-title">無題の物語</h2>
+      <select id="modelSelect" class="model-select">
+        <option value="lite">Flash Lite</option>
+        <option value="flash">Flash</option>
+      </select>
+    </div>
+    <button id="openChatSettings" class="icon-btn" aria-label="このチャットの設定">⚙</button>
+  </header>
+
+  <main id="messageList" class="message-list"></main>
+
+  <div id="clearedBanner" class="cleared-banner hidden">この物語はクリアされました</div>
+
+  <form id="chatForm" class="chat-input-bar">
+    <button id="dashToggleBtn" type="button" class="dash-btn" title="「――」で行動を表現">――</button>
+    <textarea id="chatInput" class="chat-textarea" rows="1" placeholder="セリフや行動を入力…"></textarea>
+    <button id="sendBtn" type="submit" class="send-btn" aria-label="送信">▲</button>
+  </form>
+</section>
+
+<!-- ============ チャット単位の設定モーダル ============ -->
+<div id="chatSettingsOverlay" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3 class="sheet-title">チャット設定</h3>
+
+    <button id="renameFromSheetBtn" class="sheet-row">名前を変更</button>
+    <button id="clearChatBtn" class="sheet-row danger-text">このチャットをクリアにする</button>
+    <button id="deleteFromSheetBtn" class="sheet-row danger-text">この小説を削除する</button>
+
+    <button id="closeChatSettings" class="btn ghost full">閉じる</button>
+  </div>
+</div>
+
+<!-- ============ 一覧の各カードの「⋮」メニュー ============ -->
+<div id="cardMenuOverlay" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <button id="cardRenameBtn" class="sheet-row">名前を変更</button>
+    <button id="cardDeleteBtn" class="sheet-row danger-text">削除する</button>
+    <button id="closeCardMenu" class="btn ghost full">閉じる</button>
+  </div>
+</div>
+
+<!-- ============ 名前変更モーダル ============ -->
+<div id="renameOverlay" class="overlay hidden">
+  <div class="confirm-box">
+    <p class="rename-label">新しい名前</p>
+    <input id="renameInput" class="text-input" type="text" maxlength="60">
+    <div class="confirm-actions">
+      <button id="renameCancel" class="btn ghost">キャンセル</button>
+      <button id="renameOk" class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 全体設定(API設定)モーダル ============ -->
+<div id="globalSettingsOverlay" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3 class="sheet-title">API設定</h3>
+    <label class="field-label" for="geminiKeyInput">Gemini APIキー</label>
+    <input id="geminiKeyInput" class="text-input" type="password" placeholder="AIzaSy...">
+    <p class="field-hint">このキーはあなたの端末のブラウザ内にのみ保存され、サーバーには送信されません。</p>
+    <button id="saveGeminiKeyBtn" class="btn primary full">保存</button>
+    <button id="closeGlobalSettings" class="btn ghost full">閉じる</button>
+  </div>
+</div>
+
+<script type="module" src="js/firebase-config.js"></script>
+<script type="module" src="js/gemini.js"></script>
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/novels.js"></script>
+<script type="module" src="js/chat.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
